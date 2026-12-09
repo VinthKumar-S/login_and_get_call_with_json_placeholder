@@ -14,15 +14,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,6 +49,8 @@ fun HomePage(
 ) {
 
     val uiState by homeViewModel.uiState.collectAsState()
+    var search by remember { mutableStateOf("") }
+    val focusManager = LocalFocusManager.current
 
     Scaffold(
         topBar = {
@@ -73,32 +83,75 @@ fun HomePage(
                 })
         }
     ) { innerPadding ->
-        Box(modifier = Modifier.padding(paddingValues = innerPadding)) {
-            when (val state = uiState) {
-                is PostUiState.Loading -> {
-                    CircularProgressIndicator()
-                }
-                is PostUiState.Error -> {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(text = state.message)
-                        Spacer(modifier = Modifier.height(height = 10.dp))
-                        Button(onClick = { homeViewModel.fetchPosts() }) {
-                            Text(text = "Retry")
+        Column(
+            modifier = Modifier.padding(innerPadding),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            OutlinedTextField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+                value = search, onValueChange = {
+                    search = it
+                },
+                shape = RoundedCornerShape(12.dp),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                leadingIcon = {
+                    IconButton(onClick = {
+                        homeViewModel.search(search)
+                        focusManager.clearFocus()
+                    }, modifier = Modifier.height(52.dp)) {
+                        Icon(imageVector = Icons.Default.Search, contentDescription = "")
+                    }
+                },
+                trailingIcon = {
+                    if (search.isNotEmpty()) {
+                        IconButton(onClick = {
+                            search = ""
+                            focusManager.clearFocus()
+                            homeViewModel.fetchPosts()
+                        }) {
+                            Icon(Icons.Default.Clear, contentDescription = "")
                         }
                     }
                 }
-                is PostUiState.Success -> {
-                    LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        items(state.posts){
-                            post -> PostCard(post = post)
+            )
+            Box(modifier = Modifier.fillMaxSize()) {
+                when (val state = uiState) {
+                    is PostUiState.Loading -> {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                            )
+                        }
+                    }
+
+                    is PostUiState.Error -> {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(text = state.message)
+                            Spacer(modifier = Modifier.height(height = 10.dp))
+                            Button(onClick = { homeViewModel.fetchPosts() }) {
+                                Text(text = "Retry")
+                            }
+                        }
+                    }
+
+                    is PostUiState.Success -> {
+                        LazyColumn(
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            items(state.posts) { post ->
+                                PostCard(post = post)
+                            }
                         }
                     }
                 }

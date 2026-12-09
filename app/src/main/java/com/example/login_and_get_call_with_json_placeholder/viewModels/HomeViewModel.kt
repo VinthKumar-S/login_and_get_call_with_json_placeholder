@@ -2,6 +2,7 @@ package com.example.login_and_get_call_with_json_placeholder.viewModels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.login_and_get_call_with_json_placeholder.data.remote.RetrofitClient
 import com.example.login_and_get_call_with_json_placeholder.models.Posts
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,33 @@ class HomeViewModel : ViewModel() {
             }
             catch (e:Exception){
                 _uiState.value = PostUiState.Error(e.localizedMessage ?: "Failed to Load Message")
+            }
+        }
+    }
+
+
+    fun search(query:String){
+        val trimmed = query.trim()
+
+        if(trimmed.isNotEmpty()){
+            fetchPosts()
+            return
+        }
+
+        val id = trimmed.toIntOrNull()
+        if(id == null){
+            _uiState.value = PostUiState.Error(message = "Please enter the value")
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.value = PostUiState.Loading
+            try {
+                val response = RetrofitClient.api.getPostsDetails(id)
+                PostUiState.Success(listOf(response))
+            }
+            catch (e:Exception){
+                _uiState.value = PostUiState.Error(message = "Post Not found: $e")
             }
         }
     }
