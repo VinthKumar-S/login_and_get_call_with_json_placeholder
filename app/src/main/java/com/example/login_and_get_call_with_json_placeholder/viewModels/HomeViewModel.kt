@@ -42,7 +42,7 @@ class HomeViewModel : ViewModel() {
     fun search(query:String){
         val trimmed = query.trim()
 
-        if(trimmed.isNotEmpty()){
+        if(trimmed.isEmpty()){
             fetchPosts()
             return
         }
@@ -57,7 +57,8 @@ class HomeViewModel : ViewModel() {
             _uiState.value = PostUiState.Loading
             try {
                 val response = RetrofitClient.api.getPostsDetails(id)
-                PostUiState.Success(listOf(response))
+                println("Search Response $response")
+                _uiState.value = PostUiState.Success(listOf(response))
             }
             catch (e:Exception){
                 _uiState.value = PostUiState.Error(message = "Post Not found: $e")
