@@ -1,7 +1,9 @@
 package com.example.login_and_get_call_with_json_placeholder.pages
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +60,26 @@ fun HomePage(
     val uiState by homeViewModel.uiState.collectAsState()
     var search by remember { mutableStateOf("") }
     val focusManager = LocalFocusManager.current
+
+    var selectedPost by remember {
+        mutableStateOf<Posts?>(null)
+    }
+
+    BackHandler(
+        enabled = selectedPost != null
+    ) {
+        selectedPost = null
+    }
+
+
+    selectedPost?.let { post ->
+        PostDetails(post = post, onBackClick = {
+            selectedPost = null
+        })
+
+        // these return will get back clean the scaffold layer
+        return
+    }
 
     Scaffold(
         topBar = {
@@ -165,7 +187,9 @@ fun HomePage(
                         ) {
                             items(state.posts) { post ->
                                 // PostCard(post = post)
-                                PostListItem(post = post)
+                                PostListItem(post = post, onClick = {
+                                    selectedPost = post
+                                }.also { println("Post Is ${post.id}") })
                             }
                         }
                     }
@@ -206,7 +230,7 @@ fun PostCard(post: Posts) {
 val itemShape = RoundedCornerShape(12.dp)
 
 @Composable
-fun PostListItem(post: Posts) {
+fun PostListItem(post: Posts,onClick:()->Unit) {
     ListItem(
         colors = ListItemDefaults.colors(
             containerColor = MaterialTheme.colorScheme.onSecondary,
@@ -219,7 +243,8 @@ fun PostListItem(post: Posts) {
                 width = 1.dp,
                 shape = itemShape,
                 color = MaterialTheme.colorScheme.outlineVariant
-            ),
+            )
+            .clickable { onClick() },
         leadingContent = {
             Box(
                 modifier = Modifier
