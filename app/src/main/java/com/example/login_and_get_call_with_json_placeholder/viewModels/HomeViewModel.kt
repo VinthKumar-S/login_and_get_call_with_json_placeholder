@@ -75,6 +75,7 @@ class HomeViewModel : ViewModel() {
                   CreateNewPost(title = title, body = body)
               )
               _uiState.value = PostUiState.Success(listOf(newPost)+existingList)
+              onSuccess()
           }
           catch(e:Exception){
               println("Exception while network post :${e.localizedMessage}")

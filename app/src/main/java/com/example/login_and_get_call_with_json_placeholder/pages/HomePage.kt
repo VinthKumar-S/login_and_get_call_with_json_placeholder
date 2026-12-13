@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -42,11 +43,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.login_and_get_call_with_json_placeholder.models.Posts
 import com.example.login_and_get_call_with_json_placeholder.viewModels.HomeViewModel
 import com.example.login_and_get_call_with_json_placeholder.viewModels.PostUiState
+import java.nio.file.WatchEvent
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,6 +84,14 @@ fun HomePage(
         return
     }
 
+    var isSubmitting by remember {
+        mutableStateOf(false)
+    }
+
+    var showDialog by  remember {
+        mutableStateOf( false )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -110,6 +121,15 @@ fun HomePage(
                         }
                     }
                 })
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = {
+                showDialog = true
+            },
+              containerColor = MaterialTheme.colorScheme.primary
+            ) {
+                Icon(imageVector = Icons.Default.Add , contentDescription = "")
+            }
         }
     ) { innerPadding ->
         Column(
@@ -197,6 +217,20 @@ fun HomePage(
             }
         }
 
+        if(showDialog){
+            CreatePostAlertDialog(isSubmitting = isSubmitting, onDismissClick = {
+                if(!isSubmitting){
+                    showDialog = false
+                }
+            } ,onSubmitClick = {
+                title,body ->
+                 isSubmitting = true
+                 homeViewModel.createNewPost(title = title,body=body, onSuccess = {
+                     isSubmitting = false
+                     showDialog = false
+                 })
+            } )
+        }
     }
 }
 
@@ -230,7 +264,7 @@ fun PostCard(post: Posts) {
 val itemShape = RoundedCornerShape(12.dp)
 
 @Composable
-fun PostListItem(post: Posts,onClick:()->Unit) {
+fun PostListItem(post: Posts, onClick: () -> Unit) {
     ListItem(
         colors = ListItemDefaults.colors(
             containerColor = MaterialTheme.colorScheme.onSecondary,
@@ -291,6 +325,78 @@ fun PostListItem(post: Posts,onClick:()->Unit) {
                 contentDescription = "",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    )
+}
+
+
+@Composable
+fun CreatePostAlertDialog(
+    isSubmitting: Boolean,
+    onSubmitClick: (String, String) -> Unit,
+    onDismissClick: () -> Unit
+) {
+
+    var title by remember {
+        mutableStateOf("")
+    }
+
+    var body by remember {
+        mutableStateOf("")
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismissClick,
+        title = {
+            Text("Create New Posts", fontWeight = FontWeight.Bold)
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = {
+                        title = it
+                    }, modifier = Modifier.fillMaxWidth(),
+                    enabled = !isSubmitting,
+                    minLines = 1,
+                    label = { Text(text = "Title") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
+                )
+                OutlinedTextField(
+                    value = body,
+                    onValueChange = {
+                        body = it
+                    }, modifier = Modifier.fillMaxWidth(),
+                    enabled = !isSubmitting,
+                    minLines = 3,
+                    label = { Text(text = "Body") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSubmitClick(title, body) },
+                enabled = !isSubmitting && title.isNotBlank() && body.isNotEmpty()
+            ) {
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 1.5.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                } else {
+                    Text(text = "Submit")
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissClick, enabled = !isSubmitting) {
+                Text(text = "Cancel")
+            }
         }
     )
 }
