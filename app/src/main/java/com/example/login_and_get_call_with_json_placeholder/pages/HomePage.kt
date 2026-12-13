@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -57,7 +58,8 @@ import java.nio.file.WatchEvent
 fun HomePage(
     email: String,
     logOutClick: () -> Unit,
-    homeViewModel: HomeViewModel = viewModel()
+    homeViewModel: HomeViewModel = viewModel(),
+    showContacts:()-> Unit
 ) {
 
     val uiState by homeViewModel.uiState.collectAsState()
@@ -88,47 +90,63 @@ fun HomePage(
         mutableStateOf(false)
     }
 
-    var showDialog by  remember {
-        mutableStateOf( false )
+    var showDialog by remember {
+        mutableStateOf(false)
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = "Posts",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+//                    Text(
+//                        text = "Posts",
+//                        fontSize = 16.sp,
+//                        fontWeight = FontWeight.Bold
+//                    )
                 }, actions = {
                     TextButton(
-                        onClick = logOutClick, modifier = Modifier
-                            .fillMaxWidth()
+                        onClick = {
+                          showContacts()
+                        }, modifier = Modifier
                             .height(height = 48.dp)
                     ) {
-                        Row {
-                            Text(
-                                text = "Logout",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Spacer(modifier = Modifier.width(20.dp))
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Default.ExitToApp,
-                                contentDescription = ""
-                            )
-                        }
+                        Text(
+                            text = "Contacts",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = ""
+                        )
                     }
+                    TextButton(
+                        onClick = logOutClick, modifier = Modifier
+                            .height(height = 48.dp)
+                    ) {
+                        Text(
+                            text = "Logout",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Default.ExitToApp,
+                            contentDescription = ""
+                        )
+                    }
+
                 })
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = {
-                showDialog = true
-            },
-              containerColor = MaterialTheme.colorScheme.primary
+            FloatingActionButton(
+                onClick = {
+                    showDialog = true
+                },
+                containerColor = MaterialTheme.colorScheme.primary
             ) {
-                Icon(imageVector = Icons.Default.Add , contentDescription = "")
+                Icon(imageVector = Icons.Default.Add, contentDescription = "")
             }
         }
     ) { innerPadding ->
@@ -217,19 +235,18 @@ fun HomePage(
             }
         }
 
-        if(showDialog){
+        if (showDialog) {
             CreatePostAlertDialog(isSubmitting = isSubmitting, onDismissClick = {
-                if(!isSubmitting){
+                if (!isSubmitting) {
                     showDialog = false
                 }
-            } ,onSubmitClick = {
-                title,body ->
-                 isSubmitting = true
-                 homeViewModel.createNewPost(title = title,body=body, onSuccess = {
-                     isSubmitting = false
-                     showDialog = false
-                 })
-            } )
+            }, onSubmitClick = { title, body ->
+                isSubmitting = true
+                homeViewModel.createNewPost(title = title, body = body, onSuccess = {
+                    isSubmitting = false
+                    showDialog = false
+                })
+            })
         }
     }
 }
